@@ -237,6 +237,44 @@ async def test_rename_queues_firmware_job(
     assert controller._scanner.calls == []
 
 
+async def test_rename_forwards_explicit_ota_address(
+    tmp_path: Path, make_controller: MakeControllerFactory
+) -> None:
+    controller = make_controller(tmp_path, esphome_cmd=["esphome"])
+    (tmp_path / "kitchen.yaml").write_text(_YAML, encoding="utf-8")
+    controller._db.firmware = MagicMock()
+    controller._db.firmware.rename_chain = AsyncMock(
+        return_value=(MagicMock(to_dict=dict), MagicMock(to_dict=dict))
+    )
+
+    await controller.rename_device(
+        configuration="kitchen.yaml",
+        new_name="livingroom",
+        ota_address="192.168.1.50:3232",
+    )
+
+    assert controller._db.firmware.rename_chain.await_args.kwargs["ota_address"] == (
+        "192.168.1.50:3232"
+    )
+
+
+async def test_config_only_rename_rejects_ota_address(
+    tmp_path: Path, make_controller: MakeControllerFactory
+) -> None:
+    controller = make_controller(tmp_path, esphome_cmd=["esphome"])
+    (tmp_path / "kitchen.yaml").write_text(_YAML, encoding="utf-8")
+
+    with pytest.raises(CommandError) as exc_info:
+        await controller.rename_device(
+            configuration="kitchen.yaml",
+            new_name="livingroom",
+            config_only=True,
+            ota_address="192.168.1.50:3232",
+        )
+
+    assert exc_info.value.code == ErrorCode.INVALID_ARGS
+
+
 async def test_rename_chain_content_retargets_name_labelled_ap_ssid(
     tmp_path: Path, make_controller: MakeControllerFactory
 ) -> None:

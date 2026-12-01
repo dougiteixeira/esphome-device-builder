@@ -348,9 +348,18 @@ class FirmwareController:  # noqa: PLR0904 (grandfathered; new public methods ne
         )
 
     @api_command("firmware/rename")
-    async def rename(self, *, configuration: str, new_name: str, **kwargs: Any) -> FirmwareJob:
+    async def rename(
+        self,
+        *,
+        configuration: str,
+        new_name: str,
+        ota_address: str | None = None,
+        **kwargs: Any,
+    ) -> FirmwareJob:
         """Queue a rename chain (see :meth:`rename_chain`); returns the COMPILE head."""
-        head, _tail = await self.rename_chain(configuration=configuration, new_name=new_name)
+        head, _tail = await self.rename_chain(
+            configuration=configuration, new_name=new_name, ota_address=ota_address
+        )
         return head
 
     async def rename_chain(
@@ -360,6 +369,7 @@ class FirmwareController:  # noqa: PLR0904 (grandfathered; new public methods ne
         new_name: str,
         content: str | None = None,
         new_content: str | None = None,
+        ota_address: str | None = None,
     ) -> tuple[FirmwareJob, FirmwareJob]:
         """Queue a rename as a COMPILE of the renamed YAML + a flash-and-swap tail.
 
@@ -381,6 +391,12 @@ class FirmwareController:  # noqa: PLR0904 (grandfathered; new public methods ne
                 ErrorCode.INVALID_ARGS,
                 "new_name must differ from the current device name",
             )
+        if ota_address is not None:
+            if not isinstance(ota_address, str) or not ota_address.strip():
+                raise CommandError(ErrorCode.INVALID_ARGS, "ota_address must be a device address")
+            ota_address = ota_address.strip()
+            if ota_address.startswith("-"):
+                raise CommandError(ErrorCode.INVALID_ARGS, "ota_address must be a device address")
         # Reject up-front if the target filename is in use — a chain
         # would blindly overwrite the other device's YAML and flash the
         # wrong firmware. A retry is exempt: the on-disk file belongs to
@@ -400,6 +416,7 @@ class FirmwareController:  # noqa: PLR0904 (grandfathered; new public methods ne
             new_name=new_name,
             content=content,
             new_content=new_content,
+            ota_address=ota_address,
         )
 
     @api_command("firmware/compile_bulk")

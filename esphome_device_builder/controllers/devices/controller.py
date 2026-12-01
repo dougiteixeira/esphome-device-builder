@@ -607,6 +607,7 @@ class DevicesController(  # noqa: PLR0904 (grandfathered; new public methods nee
         new_name: str,
         config_only: bool = False,
         new_friendly_name: str | None = None,
+        ota_address: str | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """
@@ -617,6 +618,7 @@ class DevicesController(  # noqa: PLR0904 (grandfathered; new public methods nee
         flashing; the caller uses it after the user confirms renaming
         an offline device. ``new_friendly_name`` retargets
         ``esphome.friendly_name`` in the same write.
+        ``ota_address`` overrides the target on a new OTA attempt.
         """
         return await mutations_simple.rename_device(
             self,
@@ -624,6 +626,7 @@ class DevicesController(  # noqa: PLR0904 (grandfathered; new public methods nee
             new_name=new_name,
             config_only=config_only,
             new_friendly_name=new_friendly_name,
+            ota_address=ota_address,
         )
 
     @api_command("devices/clone")

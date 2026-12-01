@@ -555,6 +555,40 @@ async def test_rename_chain_uses_caller_supplied_content(
     assert "comment: threaded" in written
 
 
+async def test_rename_chain_uses_explicit_ota_address(
+    tmp_path: Path, firmware_controller_factory: FirmwareControllerFactory
+) -> None:
+    controller = firmware_controller_factory(with_queue=True)
+    _seed_kitchen(tmp_path)
+
+    head, _tail = await controller.rename_chain(
+        configuration="kitchen.yaml",
+        new_name="livingroom",
+        ota_address="192.168.1.50:3232",
+    )
+
+    assert _tail_of(controller, head).port == "192.168.1.50:3232"
+
+
+@pytest.mark.parametrize("ota_address", ["", "--help"])
+async def test_rename_chain_rejects_invalid_ota_address(
+    tmp_path: Path,
+    firmware_controller_factory: FirmwareControllerFactory,
+    ota_address: str,
+) -> None:
+    controller = firmware_controller_factory(with_queue=True)
+    _seed_kitchen(tmp_path)
+
+    with pytest.raises(CommandError) as excinfo:
+        await controller.rename_chain(
+            configuration="kitchen.yaml",
+            new_name="livingroom",
+            ota_address=ota_address,
+        )
+
+    assert excinfo.value.code is ErrorCode.INVALID_ARGS
+
+
 @pytest.mark.parametrize("boom", [OSError("read-only fs"), RuntimeError("wat")])
 async def test_finalize_swap_failure_logs_and_never_raises(
     tmp_path: Path,

@@ -207,6 +207,7 @@ async def rename_device(
     new_name: str,
     config_only: bool = False,
     new_friendly_name: str | None = None,
+    ota_address: str | None = None,
 ) -> dict[str, Any]:
     """
     Rename a device configuration, optionally retargeting ``friendly_name`` in the same write.
@@ -232,6 +233,8 @@ async def rename_device(
     # blocking filesystem access ``Path.resolve()`` would do in this async
     # path.
     in_place = os.path.normpath(old_path) == os.path.normpath(new_path)
+    if ota_address is not None and (config_only or in_place):
+        raise CommandError(ErrorCode.INVALID_ARGS, "ota_address requires an OTA rename")
 
     def _read_and_probe() -> tuple[str, bool]:
         return read_device_config(old_path, configuration), not in_place and new_path.exists()
@@ -287,9 +290,15 @@ async def rename_device(
     if firmware is None:
         msg = "Firmware controller is unavailable"
         raise CommandError(ErrorCode.INTERNAL_ERROR, msg)
-    head, tail = await firmware.rename_chain(
-        configuration=configuration, new_name=new_name, content=content, new_content=new_content
-    )
+    rename_args: dict[str, Any] = {
+        "configuration": configuration,
+        "new_name": new_name,
+        "content": content,
+        "new_content": new_content,
+    }
+    if ota_address is not None:
+        rename_args["ota_address"] = ota_address
+    head, tail = await firmware.rename_chain(**rename_args)
     return {"configuration": new_filename, "job": head.to_dict(), "tail_job": tail.to_dict()}
 
 

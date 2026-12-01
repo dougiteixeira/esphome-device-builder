@@ -44,6 +44,7 @@ async def begin_rename(
     new_name: str,
     content: str | None = None,
     new_content: str | None = None,
+    ota_address: str | None = None,
 ) -> tuple[FirmwareJob, FirmwareJob]:
     """
     Write the renamed YAML and enqueue its COMPILE + RENAME-tail chain.
@@ -67,7 +68,7 @@ async def begin_rename(
 
     if new_content is None:
         new_content = rewrite_rename_content(existing, new_name, remedy=RENAME_REMEDY)
-    port = await resolve_old_device_address(
+    port = ota_address or await resolve_old_device_address(
         controller, configuration, resolved_device_name(parse_esphome_meta(existing), configuration)
     )
     build_source = controller._resolve_install_source()
